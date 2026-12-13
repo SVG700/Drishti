@@ -85,6 +85,8 @@ export const GodsEyeFrame: React.FC<GodsEyeFrameProps> = ({
     const url = new URL(GODS_EYE_URL, window.location.href);
     url.searchParams.set('drishti', '1');
     url.searchParams.set('origin', window.location.origin);
+    // Skip God's Eye's own "Choose your first view" launcher inside Drishti.
+    url.searchParams.set('welcome', '0');
     return url.toString();
   }, []);
 
