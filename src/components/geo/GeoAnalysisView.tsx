@@ -19,6 +19,14 @@ import { GodsEyeFrame } from './GodsEyeFrame';
 
 const SpatialIntelligenceView = React.lazy(() => import('../spatial/SpatialIntelligenceView'));
 
+// The new God's Eye runs on its own server (gods-eye-view). Use it in local
+// development (npm run dev:all serves it on :4173) or when VITE_GODS_EYE_URL
+// points at a hosted copy; otherwise open the classic Cesium globe, which needs
+// no extra server.
+const GODS_EYE_AVAILABLE =
+  import.meta.env.DEV || Boolean((import.meta.env.VITE_GODS_EYE_URL as string | undefined)?.trim());
+const DEFAULT_GLOBE_MODE: 'GODS_EYE' | '3D_GLOBE' = GODS_EYE_AVAILABLE ? 'GODS_EYE' : '3D_GLOBE';
+
 interface GeoAnalysisViewProps {
   projects?: InfrastructureProject[];
   selectedProjectId?: string | null;
@@ -39,7 +47,7 @@ export const GeoAnalysisView: React.FC<GeoAnalysisViewProps> = ({
   isDatasetLoading = false
 }) => {
   // GODS_EYE: the new gods-eye-view globe; 3D_GLOBE: the classic Cesium globe.
-  const [activeGeoMode, setActiveGeoMode] = useState<'GODS_EYE' | '3D_GLOBE' | '2D_GRID'>('GODS_EYE');
+  const [activeGeoMode, setActiveGeoMode] = useState<'GODS_EYE' | '3D_GLOBE' | '2D_GRID'>(DEFAULT_GLOBE_MODE);
   const [selectedPointId, setSelectedPointId] = useState<string>(
     initialSelectedId || projects[0]?.id || 'PRJ-NH-042'
   );
@@ -48,7 +56,7 @@ export const GeoAnalysisView: React.FC<GeoAnalysisViewProps> = ({
   useEffect(() => {
     if (initialSelectedId && projects.some(p => p.id === initialSelectedId)) {
       setSelectedPointId(initialSelectedId);
-      setActiveGeoMode(mode => (mode === '2D_GRID' ? 'GODS_EYE' : mode));
+      setActiveGeoMode(mode => (mode === '2D_GRID' ? DEFAULT_GLOBE_MODE : mode));
     } else if (projects.length > 0 && !projects.some(p => p.id === selectedPointId)) {
       setSelectedPointId(projects[0].id);
     }
@@ -76,12 +84,14 @@ export const GeoAnalysisView: React.FC<GeoAnalysisViewProps> = ({
           />
         ) : activeGeoMode === '3D_GLOBE' ? (
           <SpatialErrorBoundary>
-            <button
-              onClick={() => setActiveGeoMode('GODS_EYE')}
-              className="absolute top-2 left-1/2 -translate-x-1/2 z-50 px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-mono font-bold text-[10px] cursor-pointer"
-            >
-              OPEN NEW GOD'S EYE
-            </button>
+            {GODS_EYE_AVAILABLE && (
+              <button
+                onClick={() => setActiveGeoMode('GODS_EYE')}
+                className="absolute top-2 left-1/2 -translate-x-1/2 z-50 px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-mono font-bold text-[10px] cursor-pointer"
+              >
+                OPEN NEW GOD'S EYE
+              </button>
+            )}
             <Suspense fallback={
               <div className="flex flex-col items-center justify-center h-full w-full bg-[#0B0E14] text-slate-400 font-mono text-xs space-y-2">
                 <div className="w-6 h-6 rounded-full border-2 border-cyan-500 border-t-transparent animate-spin" />
@@ -248,7 +258,7 @@ export const GeoAnalysisView: React.FC<GeoAnalysisViewProps> = ({
                   </div>
 
                   <button
-                    onClick={() => setActiveGeoMode('GODS_EYE')}
+                    onClick={() => setActiveGeoMode(DEFAULT_GLOBE_MODE)}
                     className="w-full py-2 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-xs rounded transition-all cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Globe className="w-3.5 h-3.5" />
